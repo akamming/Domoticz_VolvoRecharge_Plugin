@@ -1,3 +1,9 @@
+this plugin is no longer maintained (i switched to home assistant). 
+
+if you are using the plugin and youbwant to become the maintainer, send me a message on the domoticz forum
+
+
+
 # Domoticz VolvoRecharge Plugin
 domoticz plugin for Volvo vehicles
 domoticzwrapper around Volvo API (https://developer.volvocars.com/apis/) so your car sensors can be integrated into your home automation use cases.
