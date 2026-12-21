@@ -17,8 +17,8 @@
         pls look at the above links in API, Volvo does a much better deal describing it than i can
         <h3>Configuration</h3>
         <ul style="list-style-type:square">
-            <li>Register an app on https://developer.volvocars.com/apis/docs/getting-started/ and copy/past the primary app key in the config below</li>
-            <li>Run the authorize.py script to create a valid token.ini file</li>
+            <li>Register an app on https://developer.volvocars.com/apis/docs/getting-started/ and create a token.ini file using the web authorization service</li>
+            <li>The primary VCC API key in token.ini is used for vehicle requests; the setting below is a fallback for older installations</li>
             <li>Optional: Set a VIN if you connected more than one car to your volvo account. If empty the plugin will use the 1st car attached to your Volvo account</li>
             <li>Optional: Set Openweather API: Will also get temperature around the car (if your domoticz location settings are set)</li>
             <li>Optional: Set ABRP APIkey/token: Will link you car to ABRP, so ABRP has the actual battery percentage</li>
@@ -27,7 +27,7 @@
         </ul>
     </description>
     <params>
-        <param field="Mode1" label="Primary VCC API Key" required="true"/>
+        <param field="Mode1" label="Primary VCC API Key (legacy fallback)"/>
         <param field="Mode2" label="update interval in secs" required="true" default="900"/>
         <param field="Mode3" label="VIN (optional)"/>
         <param field="Mode4" label="Openwheater API (optional)"/>
@@ -54,6 +54,7 @@ import DomoticzEx as Domoticz
 import urllib.request
 import urllib.error
 import urllib.parse
+import base64
 import json
 import datetime
 from datetime import timezone
@@ -198,16 +199,19 @@ def Info(text):
         Domoticz.Log("INFO: "+str(text))
 
 def ReadTokenFromIniFile():
-    global access_token,refresh_token,expirytimestamp
+    global access_token,refresh_token,expirytimestamp,vccapikey
 
     Debug("ReadTokenFromIniFile() called")
 
     try:
-        config=configparser.ConfigParser()
+        config=configparser.ConfigParser(interpolation=None)
         config.read(Parameters["HomeFolder"]+'token.ini')
         access_token=config["TOKEN"]["access_token"]
         refresh_token=config["TOKEN"]["refresh_token"]
         expirytimestamp=float(config["TOKEN"]["expirytimestamp"])
+        ini_api_key = config.get("CREDENTIALS", "voc_api_key", fallback="").strip()
+        if ini_api_key and (config.has_section("OAUTH") or not vccapikey):
+            vccapikey = ini_api_key
         Debug("Token read from file")
         return True
 
@@ -221,12 +225,12 @@ def WriteTokenToIniFile():
 
     Debug("WriteTokenToIniFile() called")
 
-    config=configparser.ConfigParser()
+    config=configparser.ConfigParser(interpolation=None)
     config.read(Parameters["HomeFolder"]+'token.ini')
     config["TOKEN"]={
             'access_token' : access_token,
             'refresh_token' : refresh_token,
-            'expirytimestamp' : expirytimestamp }
+            'expirytimestamp' : str(expirytimestamp) }
 
     with open(Parameters["HomeFolder"]+'token.ini','w') as configfile:
         config.write(configfile)
@@ -238,34 +242,42 @@ def RefreshVOCToken():
     Debug("RefreshVOCToken() called")
     
     try:
-        data = urllib.parse.urlencode({
-            'grant_type': 'refresh_token',
-            'client_id': 'mo2qy9h_10',
-            'refresh_token': refresh_token
-        }).encode('utf-8')
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(Parameters["HomeFolder"]+'token.ini')
+        form = {'grant_type': 'refresh_token', 'refresh_token': refresh_token}
+        headers = {
+            'content-type': 'application/x-www-form-urlencoded',
+            'accept': 'application/json',
+            'user-agent': 'vca-android/7.2.0'
+        }
+        if config.has_section("OAUTH"):
+            client_id = config.get("OAUTH", "client_id", fallback="").strip()
+            client_secret = config.get("OAUTH", "client_secret", fallback="").strip()
+            if not client_id or not client_secret:
+                raise ValueError("token.ini has incomplete OAuth client credentials")
+            credentials = urllib.parse.quote_plus(client_id, safe="~") + ":" + urllib.parse.quote_plus(client_secret, safe="~")
+            headers['Authorization'] = 'Basic ' + base64.b64encode(credentials.encode('utf-8')).decode('ascii')
+            token_url = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token"
+        else:
+            form['client_id'] = 'mo2qy9h_10'
+            token_url = "https://volvoid.eu.volvocars.com/as/token.oauth2"
+        data = urllib.parse.urlencode(form).encode('utf-8')
 
         req = urllib.request.Request(
-            "https://volvoid.eu.volvocars.com/as/token.oauth2",
+            token_url,
             data=data,
-            headers = {
-                'content-type': 'application/x-www-form-urlencoded',
-                'accept': 'application/json',
-                'user-agent': 'vca-android/7.2.0'
-            }
+            headers=headers
         )
 
         response = urllib.request.urlopen(req, timeout=TIMEOUT)
         response_data = response.read().decode('utf-8')
         response_json = json.loads(response_data)
         if response.status != 200:
-            Error("VolvoAPI failed calling https://volvoid.eu.volvocars.com/as/token.oauth2, HTTP Statuscode "+str(response.status))
-            Error(json.dumps(response_json,indent=4))
+            Error("Volvo token refresh failed, HTTP status code "+str(response.status))
             access_token=None
             refresh_token=None
         else:
-            Debug(json.dumps(response_json,indent=4))
             Info("Refreshed token successful!")
-            Debug("Volvo responded: "+str(response_json))
 
             #retrieve tokens
             resp_json = response_json
@@ -277,8 +289,6 @@ def RefreshVOCToken():
                 Debug("No refresh_token")
 
             if access_token and refresh_token:
-                Debug("Access token: "+access_token)
-                Debug("Refresh token: "+refresh_token)
                 expirytimestamp = time.time() + resp_json.get('expires_in')
             else:
                 Error("Unable to retrieve access or refresh token from Volvo response")
@@ -1679,6 +1689,8 @@ class BasePlugin:
 
         #try to get token from file
         ReadTokenFromIniFile()
+        if not vccapikey:
+            Error("VCC API key missing from token.ini and Domoticz settings")
 
         #1st pass
         Heartbeat()

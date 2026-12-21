@@ -48,7 +48,7 @@ And then there are several energy devices. Since the API does not allow reading 
 - give the command git clone https://github.com/akamming/Domoticz_VolvoRecharge_Plugin  
 - restart domoticz
 - (if you don't have a volco on call account) Create a Volvo on Call Username/password, which is linked to your vehicle. (basically: install the follow on call app on your handset and follow instructions)
-- follow instructions on https://developer.volvocars.com/apis/docs/getting-started/ to register an app and copy/past the primary app vcc key in the plugin config
+- follow the web authorization instructions below to register an app and create token.ini with the primary VCC API key
 - Enter your username/password in the plugin config. (This seems to be depracated, currently Volvo enforces 2FA, see sector 2Factor authentication)
 - Optional: 
    - Set a VIN if you connected more than one car to your volvo account. If empty the plugin will use the 1st car attached to your Volvo account
@@ -61,11 +61,50 @@ And then there are several energy devices. Since the API does not allow reading 
    - Copy the lua script to your scripts/dzVents/scripts editor for some basic fun with this plugin (notifying on charging status, notifying on open window status, notifying on forgot to lock)
 
 ### 2 Factor Authentication
-The plugin already supports 2FA as 2nd way of authentication. 
+For Volvo's new developer applications, use the web authorization service described
+below. The existing `authorize.py` script uses the legacy Volvo login service and
+does not support the new client credentials.
 
-For this you will have to run the authorize.py script in the plugin directory (give the command "python authorize.py"). For verbose API debugging (including full request/response details for HTTP 400 errors), use "python authorize.py -d". The script uses Volvo's current Authorization Code + PKCE login flow, then requests your username/password, your vcc key and your One Time Password which will be sent to your email or SMS during the process. This script will create a token.ini file, after which the plugin can be restarted to use the new connection setting.
+#### Web authorization service
 
-NOTE: In normal operations this has to be done only once, and after that the connection will remain. However is the token expires and on that moment domoticz is down, it will not renew in time and you have to re-authenticate using the authorize.py script. 
+Run this standalone Python service behind an HTTPS reverse proxy:
+
+```
+python3 oauth_web.py --host 127.0.0.1 --port 8080 --public-url https://volvodomoticzplugin.arnoldkamminga.ddns.net
+```
+
+In a container, use `--host 0.0.0.0` and publish the chosen port only to the
+reverse proxy. The public URL must be the external HTTPS origin without a path.
+The proxy must forward `/`, `/start`, `/oauth/callback`, `/terms`, and `/privacy`.
+Create an application in the [Volvo Cars Developer Portal](https://developer.volvocars.com/account/).
+Use the copyable fields for the callback URL, purpose, terms URL and privacy URL,
+and publish the application with the exact displayed callback URL. Enable the
+Connected Vehicle, Energy and Location APIs for the plugin. The `/terms` and `/privacy` pages are
+generic templates; the service operator must review them for their deployment
+and applicable law.
+
+Enter the application client ID, secret and primary VCC API key on the home page.
+The service requests the plugin's fixed scopes automatically. Sign in on Volvo's
+site, tick "Remember me" if offered, and download `token.ini` to the plugin
+directory (or copy the displayed contents there). Restart the plugin. The plugin
+reads the key from the file and sends it with vehicle API requests, not OAuth
+requests. For legacy token files, the Domoticz **Primary VCC API Key** setting
+remains supported; if it is empty, the key saved by the old `authorize.py` is
+used instead. The plugin uses the
+`[OAUTH]` credentials in that file to refresh new tokens; legacy files continue
+to use the legacy refresh endpoint. Reauthentication can be required when Volvo's
+login session expires.
+
+The service writes no application data to disk; credentials and authorization
+state are held temporarily in memory. Configure the reverse proxy and hosting
+environment not to log callback query strings, form bodies, cookies, or response
+bodies: the callback URL contains an authorization code. Avoid caching pages,
+request bodies, and responses. Restrict access to `token.ini`: it contains the
+client secret, VCC API key and tokens, which can grant access to vehicle data and commands.
+The browser and hosting environment may retain data independently of this service.
+
+The old `authorize.py` remains available for legacy authentication only. Its
+debug mode may include sensitive information; do not share its output.
 
 ### Update instructions
 - go the directory of your volvo plugin
