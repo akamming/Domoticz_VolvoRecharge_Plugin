@@ -242,6 +242,16 @@ def follow_redirects_to_callback(auth_session, response, max_redirects=10):
     raise OAuthError("Too many redirects while completing Volvo sign-in")
 
 
+def select_region():
+    while True:
+        choice = input("Volvo ID region: [1] Americas, [2] Other countries: ").strip()
+        if choice == "1":
+            return "federated"
+        if choice == "2":
+            return "local"
+        print("Enter 1 or 2.")
+
+
 def start_login(auth_session):
     verifier, challenge = create_pkce_pair()
     state = secrets.token_urlsafe(32)
@@ -252,6 +262,17 @@ def start_login(auth_session):
     )
     DebugResponse(response, "Start login")
     response.raise_for_status()
+    if extract_page_id(response.text) == "region-select":
+        action = normalize_identity_url(extract_login_action(response.text))
+        response = auth_session.post(
+            action,
+            data={"region": select_region()},
+            timeout=30,
+        )
+        DebugResponse(response, "Select region")
+        response.raise_for_status()
+        if extract_page_id(response.text) != "login":
+            raise OAuthError("Volvo region selection did not return the sign-in page")
     return verifier, state, extract_login_action(response.text)
 
 
