@@ -5,13 +5,17 @@ import datetime
 import configparser
 import logging
 import os
-import subprocess
 import sys
+import time
+import math
+import urllib.parse
 
 # Constantes voor bestandsnamen
 TOKEN_FILE = "token.ini"
 API_CONFIG_FILE = "volvo_api.ini"
-AUTHORIZE_SCRIPT = "authorize.py"
+TOKEN_URL = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token"
+AUTHORIZE_URL = "https://akamming.github.io/Domoticz_VolvoRecharge_Plugin/authorize.html"
+TIMEOUT = 60
 
 # Setup logging
 logging.basicConfig(
@@ -74,11 +78,9 @@ DEFAULT_HTTP_METHODS = {
 
 
 def create_default_api_config():
-    """Maak een volvo_api.ini aan met default endpoints en vraag om API key."""
+    """Maak een volvo_api.ini aan met standaard endpoints."""
     logger.info(f"{API_CONFIG_FILE} niet gevonden. Aanmaken met standaard endpoints.")
-    api_key = input("Voer je Volvo API key in: ").strip()
     config = configparser.ConfigParser()
-    config['API'] = {'vccapikey': api_key}
     config['CAR'] = {'vin': ''}
     config['ENDPOINTS'] = {k: v for k, v in DEFAULT_ENDPOINTS.items()}
     config['HTTP_METHODS'] = {k: v for k, v in DEFAULT_HTTP_METHODS.items()}
@@ -88,40 +90,92 @@ def create_default_api_config():
     logger.info(f"{API_CONFIG_FILE} aangemaakt met standaard configuratie.")
 
 
-def LoadConfiguration():
-    global access_token, vccapikey, vin, api_commands
+def OpenTokenIni(write=False):
+    descriptor = os.open(TOKEN_FILE, os.O_RDWR if write else os.O_RDONLY)
+    try:
+        if os.name == "posix":
+            os.fchmod(descriptor, 0o600)
+        return os.fdopen(descriptor, "r+" if write else "r", encoding="utf-8")
+    except (OSError, ValueError):
+        os.close(descriptor)
+        raise
 
-    # Check of volvo_api.ini bestaat, zo niet maken
+
+def LoadToken():
+    global access_token, vccapikey
+
+    access_token = vccapikey = None
+    config = configparser.ConfigParser(interpolation=None)
+    with OpenTokenIni() as file:
+        config.read_file(file)
+    try:
+        token = config["TOKEN"]["access_token"].strip()
+        refresh = config["TOKEN"]["refresh_token"].strip()
+        expiry = float(config["TOKEN"]["expirytimestamp"])
+        client_id = config["OAUTH"]["client_id"].strip()
+        client_secret = config["OAUTH"]["client_secret"].strip()
+        key = config["CREDENTIALS"]["voc_api_key"].strip()
+    except (KeyError, ValueError) as error:
+        raise ValueError("token.ini bevat onvolledige of ongeldige credentials") from error
+    if not all((token, refresh, client_id, client_secret, key)) or not math.isfinite(expiry):
+        raise ValueError("token.ini bevat onvolledige of ongeldige credentials")
+
+    if expiry <= time.time() + 60:
+        response = requests.post(
+            TOKEN_URL,
+            data={"grant_type": "refresh_token", "refresh_token": refresh},
+            auth=(urllib.parse.quote_plus(client_id, safe="~"),
+                  urllib.parse.quote_plus(client_secret, safe="~")),
+            headers={"Accept": "application/json"},
+            timeout=TIMEOUT,
+            allow_redirects=False,
+        )
+        response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError(f"Volvo token endpoint gaf HTTP {response.status_code}")
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Volvo gaf een ongeldig tokenantwoord")
+        token = payload.get("access_token")
+        new_refresh = payload.get("refresh_token", refresh)
+        expires_in = payload.get("expires_in")
+        if (not isinstance(token, str) or not token.strip()
+                or not isinstance(new_refresh, str) or not new_refresh.strip()
+                or isinstance(expires_in, bool) or not isinstance(expires_in, (int, float))
+                or not math.isfinite(expires_in) or expires_in <= 0
+                or any(c in token or c in new_refresh for c in "\r\n")):
+            raise ValueError("Volvo gaf onvolledige of ongeldige tokens")
+        with OpenTokenIni(write=True) as file:
+            current = configparser.ConfigParser(interpolation=None)
+            current.read_file(file)
+            if current.get("TOKEN", "refresh_token", fallback="") != refresh:
+                raise ValueError("token.ini is gelijktijdig gewijzigd; probeer opnieuw")
+            current["TOKEN"] = {
+                "access_token": token,
+                "refresh_token": new_refresh,
+                "expirytimestamp": str(time.time() + expires_in),
+            }
+            file.seek(0)
+            file.truncate()
+            current.write(file)
+        logger.info("Volvo access token ververst en opgeslagen in token.ini")
+
+    access_token, vccapikey = token, key
+
+
+def LoadConfiguration():
+    global vin
+
+    LoadToken()
     if not os.path.exists(API_CONFIG_FILE):
         create_default_api_config()
-
-    # Laad token
-    token_cfg = configparser.ConfigParser()
-    if os.path.exists(TOKEN_FILE):
-        token_cfg.read(TOKEN_FILE)
-        try:
-            access_token = token_cfg['TOKEN']['access_token']
-            if not access_token:
-                raise KeyError("access_token leeg")
-            logger.info("Access token geladen uit token.ini")
-        except KeyError:
-            logger.warning("Geen geldige access_token gevonden in token.ini")
-            access_token = None
-    else:
-        logger.warning(f"{TOKEN_FILE} niet gevonden")
-        access_token = None
 
     # Laad volvo_api.ini
     config = configparser.ConfigParser()
     config.optionxform = str  # behoud case voor keys in ini
     config.read(API_CONFIG_FILE)
 
-    try:
-        vccapikey = config['API']['vccapikey']
-        vin = config['CAR'].get('vin', '').strip()
-        logger.info("API-key geladen uit volvo_api.ini")
-    except KeyError as e:
-        logger.error(f"Fout in {API_CONFIG_FILE}: {e}")
+    vin = config.get('CAR', 'vin', fallback='').strip()
 
     # Endpoints in dict zetten, normaliseren naar lower case keys voor consistentie
     if 'ENDPOINTS' in config and 'HTTP_METHODS' in config:
@@ -132,29 +186,14 @@ def LoadConfiguration():
             api_commands[name.lower()] = (url, method)
         logger.info(f"{len(api_commands)} API endpoints geladen uit {API_CONFIG_FILE}")
     else:
-        logger.error(f"Secties [ENDPOINTS] en/of [HTTP_METHODS] ontbreken in {API_CONFIG_FILE}")
+        raise ValueError(f"Secties [ENDPOINTS] en/of [HTTP_METHODS] ontbreken in {API_CONFIG_FILE}")
+    if not api_commands:
+        raise ValueError(f"Geen API endpoints in {API_CONFIG_FILE}")
 
 
 def reauthorize():
-    """Vraag om autorisatie en run authorize.py, herstart script daarna."""
-    antwoord = input("Geen geldige access_token. Wil je autoriseren? (j/n): ").strip().lower()
-    if antwoord == 'j':
-        if os.path.exists(AUTHORIZE_SCRIPT):
-            logger.info(f"Start autorisatie via {AUTHORIZE_SCRIPT}...")
-            ret = subprocess.run([sys.executable, AUTHORIZE_SCRIPT])
-            if ret.returncode == 0:
-                logger.info("Autorisatie succesvol. Script wordt opnieuw gestart...")
-                # Herstart script
-                os.execv(sys.executable, [sys.executable] + sys.argv)
-            else:
-                logger.error("Autorisatie script faalde.")
-                sys.exit(1)
-        else:
-            logger.error(f"Autorisatie script {AUTHORIZE_SCRIPT} niet gevonden.")
-            sys.exit(1)
-    else:
-        logger.info("Autorisatie overgeslagen. Programma stopt.")
-        sys.exit(0)
+    logger.error(f"Maak een nieuwe token.ini via {AUTHORIZE_URL} en start opnieuw.")
+    raise SystemExit(1)
 
 
 def GetVin():
@@ -162,28 +201,26 @@ def GetVin():
 
     if vin:
         logger.info(f"VIN opgehaald uit configuratiebestand: {vin}")
-        return
+        return True
 
-    if not access_token:
-        logger.error("Geen access_token beschikbaar")
-        reauthorize()
-
-    url = "https://api.volvocars.com/extended-vehicle/v1/vehicles"
+    url = "https://api.volvocars.com/connected-vehicle/v2/vehicles"
     logger.info("Ophalen van VIN via API...")
 
     try:
+        LoadToken()
         response = requests.get(
             url,
             headers={
                 "accept": "application/json",
                 "vcc-api-key": vccapikey,
                 "Authorization": f"Bearer {access_token}"
-            }
+            },
+            timeout=TIMEOUT,
         )
         response.raise_for_status()
         vjson = response.json()
 
-        vin = vjson["vehicles"][0]["id"]
+        vin = vjson["data"][0]["vin"]
         logger.info(f"VIN opgehaald via API: {vin}")
 
         opslaan = input("VIN niet in config. Wil je deze opslaan in volvo_api.ini? (j/n): ").strip().lower()
@@ -196,14 +233,16 @@ def GetVin():
             with open(API_CONFIG_FILE, "w") as configfile:
                 config.write(configfile)
             logger.info(f"VIN opgeslagen in {API_CONFIG_FILE}")
+        return True
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 401:
             logger.error("Access token ongeldig of verlopen (401).")
             reauthorize()
         else:
             logger.error(f"HTTP fout bij ophalen van VIN: {e}")
-    except Exception as e:
+    except (requests.exceptions.RequestException, OSError, ValueError, KeyError, IndexError, TypeError, configparser.Error) as e:
         logger.error(f"Fout bij ophalen van VIN: {e}")
+    return False
 
 
 def APIcommand(name, url, method, accept="application/json"):
@@ -216,6 +255,7 @@ def APIcommand(name, url, method, accept="application/json"):
     url = url.replace("{vin}", vin)
     logger.info(f"Commando: {name}")
     try:
+        LoadToken()
         start = datetime.datetime.now()
         headers = {
             "accept": accept,
@@ -223,9 +263,9 @@ def APIcommand(name, url, method, accept="application/json"):
             "Authorization": f"Bearer {access_token}"
         }
         if method == "GET":
-            response = requests.get(url, headers=headers)
+            response = requests.get(url, headers=headers, timeout=TIMEOUT)
         elif method == "POST":
-            response = requests.post(url, headers=headers)
+            response = requests.post(url, headers=headers, timeout=TIMEOUT)
         else:
             logger.error(f"HTTP methode '{method}' wordt niet ondersteund")
             return
@@ -245,6 +285,8 @@ def APIcommand(name, url, method, accept="application/json"):
             logger.error(f"HTTP fout bij '{name}': {e}")
     except requests.exceptions.RequestException as error:
         logger.error(f"Fout bij '{name}': {error}")
+    except (OSError, ValueError, configparser.Error) as error:
+        logger.error(f"Fout bij laden of verversen van token.ini: {error}")
 
 
 def show_menu():
@@ -285,19 +327,21 @@ def show_menu():
             print("Voer een getal in.")
 
 def main():
-    LoadConfiguration()
-
-    # Check access token
-    if not access_token:
+    try:
+        LoadConfiguration()
+    except (OSError, ValueError, configparser.Error, requests.exceptions.RequestException) as error:
+        logger.error(f"Fout bij laden of verversen van token.ini: {error}")
         reauthorize()
+        return 1
 
-    # Check VIN
-    GetVin()
+    if not GetVin():
+        return 1
 
     # Start menu
     show_menu()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
 

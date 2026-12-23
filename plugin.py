@@ -17,8 +17,8 @@
         pls look at the above links in API, Volvo does a much better deal describing it than i can
         <h3>Configuration</h3>
         <ul style="list-style-type:square">
-            <li>Register an app on https://developer.volvocars.com/apis/docs/getting-started/ and create a token.ini file using the web authorization service</li>
-            <li>The primary VCC API key in token.ini is used for vehicle requests; the setting below is a fallback for older installations</li>
+            <li>Register an app and create token.ini using the browser authorization page</li>
+            <li>The primary VCC API key in token.ini is used for vehicle requests</li>
             <li>Optional: Set a VIN if you connected more than one car to your volvo account. If empty the plugin will use the 1st car attached to your Volvo account</li>
             <li>Optional: Set Openweather API: Will also get temperature around the car (if your domoticz location settings are set)</li>
             <li>Optional: Set ABRP APIkey/token: Will link you car to ABRP, so ABRP has the actual battery percentage</li>
@@ -27,7 +27,6 @@
         </ul>
     </description>
     <params>
-        <param field="Mode1" label="Primary VCC API Key (legacy fallback)"/>
         <param field="Mode2" label="update interval in secs" required="true" default="900"/>
         <param field="Mode3" label="VIN (optional)"/>
         <param field="Mode4" label="Openwheater API (optional)"/>
@@ -59,7 +58,7 @@ import json
 import datetime
 from datetime import timezone
 import time
-from math import sin, cos, sqrt, atan2, radians
+from math import sin, cos, sqrt, atan2, radians, isfinite
 import configparser
 import os.path
 #import sys, traceback
@@ -218,21 +217,25 @@ def ReadTokenFromIniFile():
         config=configparser.ConfigParser(interpolation=None)
         with OpenTokenIni() as configfile:
             config.read_file(configfile)
-        access_token=config["TOKEN"]["access_token"]
-        refresh_token=config["TOKEN"]["refresh_token"]
-        expirytimestamp=float(config["TOKEN"]["expirytimestamp"])
-        ini_api_key = config.get("CREDENTIALS", "voc_api_key", fallback="").strip()
-        if ini_api_key and (config.has_section("OAUTH") or not vccapikey):
-            vccapikey = ini_api_key
+        token = config["TOKEN"]["access_token"].strip()
+        refresh = config["TOKEN"]["refresh_token"].strip()
+        expiry = float(config["TOKEN"]["expirytimestamp"])
+        api_key = config["CREDENTIALS"]["voc_api_key"].strip()
+        client_id = config["OAUTH"]["client_id"].strip()
+        client_secret = config["OAUTH"]["client_secret"].strip()
+        if not all((token, refresh, api_key, client_id, client_secret)) or not isfinite(expiry):
+            raise ValueError("token.ini has incomplete credentials")
+        access_token, refresh_token, expirytimestamp, vccapikey = token, refresh, expiry, api_key
         Debug("Token read from file")
         return True
 
     except (KeyError, OSError, ValueError, configparser.Error) as exc:
-        Error("Unable to read token from inifile, run authorize.py"+str(exc))
+        access_token = refresh_token = expirytimestamp = vccapikey = None
+        Error("Unable to read token.ini; generate a new file using the browser authorization page: " + str(exc))
         return False
 
 
-def WriteTokenToIniFile():
+def WriteTokenToIniFile(expected_refresh=None):
     global access_token,refresh_token,expirytimestamp
 
     Debug("WriteTokenToIniFile() called")
@@ -240,6 +243,8 @@ def WriteTokenToIniFile():
     config=configparser.ConfigParser(interpolation=None)
     with OpenTokenIni(create=True) as configfile:
         config.read_file(configfile)
+        if expected_refresh is not None and config.get("TOKEN", "refresh_token", fallback="") != expected_refresh:
+            raise ValueError("token.ini changed during token refresh; retry with the updated file")
         config["TOKEN"]={
                 'access_token' : access_token,
                 'refresh_token' : refresh_token,
@@ -258,23 +263,26 @@ def RefreshVOCToken():
         config = configparser.ConfigParser(interpolation=None)
         with OpenTokenIni() as configfile:
             config.read_file(configfile)
-        form = {'grant_type': 'refresh_token', 'refresh_token': refresh_token}
+        if config.get("TOKEN", "refresh_token", fallback="") != refresh_token:
+            if not ReadTokenFromIniFile():
+                raise ValueError("Unable to reload updated token.ini")
+            if expirytimestamp > time.time() + 60:
+                Info("Using a token refreshed by another process")
+                return
+        requested_refresh = refresh_token
+        form = {'grant_type': 'refresh_token', 'refresh_token': requested_refresh}
         headers = {
             'content-type': 'application/x-www-form-urlencoded',
             'accept': 'application/json',
             'user-agent': 'vca-android/7.2.0'
         }
-        if config.has_section("OAUTH"):
-            client_id = config.get("OAUTH", "client_id", fallback="").strip()
-            client_secret = config.get("OAUTH", "client_secret", fallback="").strip()
-            if not client_id or not client_secret:
-                raise ValueError("token.ini has incomplete OAuth client credentials")
-            credentials = urllib.parse.quote_plus(client_id, safe="~") + ":" + urllib.parse.quote_plus(client_secret, safe="~")
-            headers['Authorization'] = 'Basic ' + base64.b64encode(credentials.encode('utf-8')).decode('ascii')
-            token_url = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token"
-        else:
-            form['client_id'] = 'mo2qy9h_10'
-            token_url = "https://volvoid.eu.volvocars.com/as/token.oauth2"
+        client_id = config.get("OAUTH", "client_id", fallback="").strip()
+        client_secret = config.get("OAUTH", "client_secret", fallback="").strip()
+        if not client_id or not client_secret:
+            raise ValueError("token.ini has incomplete OAuth client credentials")
+        credentials = urllib.parse.quote_plus(client_id, safe="~") + ":" + urllib.parse.quote_plus(client_secret, safe="~")
+        headers['Authorization'] = 'Basic ' + base64.b64encode(credentials.encode('utf-8')).decode('ascii')
+        token_url = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token"
         data = urllib.parse.urlencode(form).encode('utf-8')
 
         req = urllib.request.Request(
@@ -291,26 +299,22 @@ def RefreshVOCToken():
             access_token=None
             refresh_token=None
         else:
+            if not isinstance(response_json, dict):
+                raise ValueError("Volvo returned an invalid token response")
+            new_access = response_json.get('access_token')
+            new_refresh = response_json.get('refresh_token') or refresh_token
+            expires_in = response_json.get('expires_in')
+            if (not isinstance(new_access, str) or not new_access.strip()
+                    or not isinstance(new_refresh, str) or not new_refresh.strip()
+                    or isinstance(expires_in, bool) or not isinstance(expires_in, (int, float))
+                    or not isfinite(expires_in) or expires_in <= 0
+                    or any(c in new_access or c in new_refresh for c in "\r\n")):
+                raise ValueError("Volvo returned invalid tokens or expiry")
+            access_token = new_access
+            refresh_token = new_refresh
+            expirytimestamp = time.time() + expires_in
+            WriteTokenToIniFile(expected_refresh=requested_refresh)
             Info("Refreshed token successful!")
-
-            #retrieve tokens
-            resp_json = response_json
-            access_token = resp_json.get('access_token')
-            if resp_json.get('refresh_token'):
-                Debug("refresh token exists")
-                refresh_token = resp_json.get('refresh_token')
-            else:
-                Debug("No refresh_token")
-
-            if access_token and refresh_token:
-                expirytimestamp = time.time() + resp_json.get('expires_in')
-            else:
-                Error("Unable to retrieve access or refresh token from Volvo response")
-                access_token=None
-                refresh_token=None        
-
-            #save tokens in case of restarts
-            WriteTokenToIniFile()
 
     except Exception as error:
         Error("Refresh failed:")
@@ -341,8 +345,8 @@ def CheckRefreshToken():
             if refresh_token:
                 GetVin()
             else:
-                Error("Unable to login to Volvo, run authorize.py to re-establish connection")
-                UpdateTextSensor(Parameters["Name"],APISTATUS,APISTATUSNAME,"Disconnected, run authorize.py to (re)establish connection")
+                Error("Unable to login to Volvo; generate token.ini using the browser authorization page")
+                UpdateTextSensor(Parameters["Name"],APISTATUS,APISTATUSNAME,"Disconnected, generate token.ini using browser authorization")
         else:
             Debug("Not logged in, retrying in "+str(MINTIMEBETWEENLOGINATTEMPTS-(time.time()-lastloginattempttimestamp))+" seconds")
 
@@ -1693,7 +1697,6 @@ class BasePlugin:
             Debug("len="+str(len(values)))
 
         google_api_key=Parameters["Username"]
-        vccapikey=Parameters["Mode1"]
         updateinterval=int(Parameters["Mode2"])
         if (updateinterval<100):
             Info("Updateinterval too low, correcting to 100 secs")
@@ -1704,7 +1707,7 @@ class BasePlugin:
         #try to get token from file
         ReadTokenFromIniFile()
         if not vccapikey:
-            Error("VCC API key missing from token.ini and Domoticz settings")
+            Error("VCC API key or other credentials missing from token.ini")
 
         #1st pass
         Heartbeat()
