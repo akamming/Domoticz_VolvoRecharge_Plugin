@@ -10,9 +10,19 @@
   <script type="module" src="authorize.js"></script>
 </head>
 <body>
-  <nav><a href="authorize.html">Home</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
+  <nav><a href="index.html">Home</a><a href="authorize.html">Authorization</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="https://github.com/akamming/Domoticz_VolvoRecharge_Plugin">GitHub project</a></nav>
   <h1>Volvo authorization</h1>
   <noscript><p>JavaScript is required to authorize your application.</p></noscript>
+  <aside class="security-notice">
+    <strong>Use a trusted browser and device.</strong> Do not use a shared computer or laptop;
+    use one only you use. We recommend a private or incognito window: close the
+    window when finished. Credentials are temporarily stored in the browser, and
+    private browsing does not protect against a compromised device or extensions.
+    See <a href="privacy.html">Privacy</a> for details.
+  </aside>
+  <p>Complete steps 1 and 2 here. After you authorize with Volvo, step 3 will help you save your token file.</p>
+  <section class="step">
+  <h2><span class="step-number">1</span> Register your application</h2>
   <p>In the <a href="https://developer.volvocars.com/account/" target="_blank" rel="noopener noreferrer">Volvo Cars Developer Portal</a>,
     create a new application and publish it with the exact redirect URI shown below.
     Enable the Connected Vehicle, Energy and Location APIs and select all available
@@ -38,6 +48,9 @@
     <button type="button" aria-labelledby="privacy-label" data-copy><code id="privacy-url"></code><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></button>
     <span class="copy-status" role="status" aria-live="polite">Click to copy.</span>
   </div>
+  </section>
+  <section class="step">
+  <h2><span class="step-number">2</span> Enter your credentials and continue to Volvo</h2>
   <p>Enter your client credentials and primary VCC API key from the Volvo portal.
     Volvo handles your login and consent. Tick “Remember me” at Volvo if offered.
     Complete the login in the same browser tab within 10 minutes.</p>
@@ -52,5 +65,6 @@
   </form>
   <p id="error" role="alert"></p>
   <p>The plugin uses the API key for vehicle requests, not for OAuth authorization.</p>
+  </section>
 </body>
 </html>

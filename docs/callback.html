@@ -10,11 +10,12 @@
   <script type="module" src="callback.js"></script>
 </head>
 <body>
-  <nav><a href="authorize.html">Home</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
+  <nav><a href="index.html">Home</a><a href="authorize.html">Authorization</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="https://github.com/akamming/Domoticz_VolvoRecharge_Plugin">GitHub project</a></nav>
   <h1>Volvo authorization callback</h1>
   <noscript><p>JavaScript is required to complete authorization.</p></noscript>
   <p id="status" role="status" aria-live="polite">Checking authorization response...</p>
-  <section id="result" hidden>
+  <section id="result" class="step" hidden>
+    <h2><span class="step-number">3</span> Save token.ini in your plugin directory</h2>
     <p>Download <code>token.ini</code> into the plugin directory, or copy its contents below.
       It contains secret credentials and grants access to your vehicle: protect it and do not share it.
       Restart the plugin.</p>
@@ -23,5 +24,7 @@
     <label for="token-ini">token.ini</label>
     <textarea id="token-ini" readonly spellcheck="false"></textarea>
   </section>
+  <p><button type="button" id="close-window">Close window</button></p>
+  <p id="close-status" role="status" aria-live="polite"></p>
 </body>
 </html>

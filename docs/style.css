@@ -1,5 +1,11 @@
 body { font: 16px sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
 nav a { margin-right: 1rem; }
+.security-notice { margin: 1.5rem 0; padding: 1rem; background: #fff3cd;
+  border-left: .3rem solid #946200; }
+.step { margin: 1.5rem 0; padding: 1rem; border: 1px solid #87909a; border-radius: .4rem; }
+.step h2 { margin-top: 0; }
+.step-number { display: inline-block; padding: .2rem .55rem; margin-right: .4rem;
+  border-radius: 50%; background: #1769aa; color: white; }
 label { display: block; font-weight: bold; margin-top: 1rem; }
 input, textarea { display: block; box-sizing: border-box; width: 100%; margin: .5rem 0; }
 input, textarea, button { font: inherit; padding: .5rem; }

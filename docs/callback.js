@@ -7,7 +7,7 @@ history.replaceState(null, "", window.location.pathname);
 
 async function completeAuthorization() {
     if (!hasResponse) {
-        status.textContent = "This page receives the authorization response from Volvo. Start from the home page.";
+        status.textContent = "This page receives the authorization response from Volvo. Start from the authorization page.";
         return;
     }
     const state = params.get("state");
@@ -81,6 +81,12 @@ document.querySelector("#download-ini").addEventListener("click", () => {
     } catch {
         downloadStatus.textContent = "Download failed. Copy the contents below manually.";
     }
+});
+
+document.querySelector("#close-window").addEventListener("click", () => {
+    window.close();
+    document.querySelector("#close-status").textContent =
+        "If the window did not close, close this tab or private window manually.";
 });
 
 completeAuthorization().catch(error => {

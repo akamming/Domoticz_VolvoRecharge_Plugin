@@ -3,7 +3,7 @@
 # Author: akamming
 #
 """
-<plugin key="VolvoEV" name="Volvo Recharge (Full EV or PHEV)" author="akamming" version="0.1.0" wikilink="http://www.domoticz.com/wiki/plugins/plugin.html" externallink="https://github.com/akamming/Domoticz_VolvoRecharge_Plugin">
+<plugin key="VolvoEV" name="Volvo Recharge (Full EV or PHEV)" author="akamming" version="0.1.0" wikilink="https://akamming.github.io/Domoticz_VolvoRecharge_Plugin/authorize.html" externallink="https://github.com/akamming/Domoticz_VolvoRecharge_Plugin">
     <description>
         <h2>Volvo Recharge (Full EV or PHEV) plugin</h2><br/>
         domoticzwrapper around Volvo API (https://developer.volvocars.com/apis/) so your car sensors can be integrated into your home automation use cases.
@@ -17,7 +17,7 @@
         pls look at the above links in API, Volvo does a much better deal describing it than i can
         <h3>Configuration</h3>
         <ul style="list-style-type:square">
-            <li>Register an app and create token.ini using the browser authorization page</li>
+            <li>You need an app registered with Volvo. Register an app and create token.ini using the <a href="https://akamming.github.io/Domoticz_VolvoRecharge_Plugin/authorize.html">browser authorization page</a>.</li>
             <li>The primary VCC API key in token.ini is used for vehicle requests</li>
             <li>Optional: Set a VIN if you connected more than one car to your volvo account. If empty the plugin will use the 1st car attached to your Volvo account</li>
             <li>Optional: Set Openweather API: Will also get temperature around the car (if your domoticz location settings are set)</li>
