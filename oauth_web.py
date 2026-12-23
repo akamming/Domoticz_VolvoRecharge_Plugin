@@ -138,7 +138,7 @@ class OAuthServer(ThreadingHTTPServer):
     def __init__(self, address, public_url):
         super().__init__(address, OAuthHandler)
         self.public_url = public_url
-        self.redirect_uri = public_url + "/oauth/callback"
+        self.redirect_uri = public_url + "/callback.html"
         self.secure_cookie = public_url.startswith("https://")
         self.sessions = {}
         self.session_lock = threading.Lock()
@@ -181,7 +181,7 @@ width:100%;text-align:left;background:#f6f8fa;border:1px solid #87909a;border-ra
 cursor:pointer;color:inherit}} .copy-field button:hover{{background:#e8eef4}}
 .copy-field button:focus-visible{{outline:3px solid #1769aa;outline-offset:2px}}
 .copy-field svg{{flex:none}} .copy-status{{display:block;font-size:.9rem}}</style></head>
-<body><nav><a href="/">Home</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+<body><nav><a href="/">Home</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></nav>
 <h1>{html.escape(title)}</h1>{content}{script_tag}</body></html>""".encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -195,10 +195,12 @@ cursor:pointer;color:inherit}} .copy-field button:hover{{background:#e8eef4}}
         for key, value in extra_headers:
             self.send_header(key, value)
         self.end_headers()
-        self.wfile.write(page)
+        if self.command != "HEAD":
+            self.wfile.write(page)
 
     def do_GET(self):
-        path = urllib.parse.urlsplit(self.path).path
+        url = urllib.parse.urlsplit(self.path)
+        path = url.path
         if path == "/":
             self.send_page("Volvo authorization", f"""
 <p>In the <a href="https://developer.volvocars.com/account/" target="_blank" rel="noopener noreferrer">Volvo Cars Developer Portal</a>,
@@ -207,8 +209,8 @@ redirect URI shown here. Click a field or its copy icon to copy its value into
 Volvo's registration form.</p>
 {copy_field("Redirect URI", self.server.redirect_uri)}
 {copy_field("Suggested purpose", "Connect my Volvo vehicle to the Domoticz home automation system to monitor vehicle status and control supported functions.")}
-{copy_field("Terms and conditions URL", self.server.public_url + "/terms")}
-{copy_field("Privacy policy URL", self.server.public_url + "/privacy")}
+{copy_field("Terms and conditions URL", self.server.public_url + "/terms.html")}
+{copy_field("Privacy policy URL", self.server.public_url + "/privacy.html")}
 <p>Enter your own client credentials and primary VCC API key from the Volvo portal.
 The key will be included in the generated token.ini for the plugin.
 Volvo will handle your login and consent.
@@ -219,14 +221,14 @@ Tick “Remember me” at Volvo if offered to extend the login session.</p>
 <label>Primary VCC API Key<input name="vcc_api_key" type="password" required autocomplete="off"></label>
 <button type="submit">Continue to Volvo</button></form>
 <p>The plugin uses the API key for vehicle requests, not for OAuth authorization.</p>""", script=COPY_SCRIPT)
-        elif path == "/terms":
+        elif path in ("/terms.html", "/terms"):
             self.send_page("Terms and conditions", """
 <p>This is an independent hobby project, provided as is and without warranty.
 It is not affiliated with or endorsed by Volvo Cars.</p>
 <p>Use is at your own risk. To the maximum extent permitted by applicable law,
 the operator accepts no liability for loss or damage arising from use of this service.</p>
 <p>You are responsible for protecting your credentials and complying with Volvo's terms.</p>""")
-        elif path == "/privacy":
+        elif path in ("/privacy.html", "/privacy"):
             self.send_page("Privacy", """
 <p>This service uses your client credentials and VCC API key and temporarily keeps them and login
 session information in server memory to complete authorization. The generated tokens
@@ -235,10 +237,23 @@ Unfinished sessions expire after 10 minutes.</p>
 <p>Volvo handles your login and has its own privacy policy. Your browser, server
 environment or reverse proxy may retain data or logs; the operator must configure
 them appropriately. Protect the resulting token.ini on your own system.</p>""")
-        elif path == "/oauth/callback":
-            self.callback()
+        elif path == "/callback.html":
+            if url.query:
+                self.callback()
+            else:
+                self.send_page("Volvo authorization callback", """
+<p>This page receives the authorization response from Volvo.
+Start authorization from the home page.</p>""")
         else:
             self.send_page("Not found", "<p>Page not found.</p>", 404)
+
+    def do_HEAD(self):
+        url = urllib.parse.urlsplit(self.path)
+        if url.path == "/callback.html" and url.query:
+            self.send_page("Method not allowed", "<p>Use GET for authorization responses.</p>",
+                           405, [("Allow", "GET")])
+            return
+        self.do_GET()
 
     def do_POST(self):
         if self.path != "/start":
@@ -282,7 +297,7 @@ them appropriately. Protect the resulting token.ini on your own system.</p>""")
             "response_type": "code", "scope": DEFAULT_SCOPES, "state": state,
             "code_challenge": challenge, "code_challenge_method": "S256",
         })
-        cookie = f"volvo_session={browser}; Path=/oauth/callback; HttpOnly; SameSite=Lax; Max-Age={SESSION_LIFETIME}"
+        cookie = f"volvo_session={browser}; Path=/callback.html; HttpOnly; SameSite=Lax; Max-Age={SESSION_LIFETIME}"
         if self.server.secure_cookie:
             cookie += "; Secure"
         self.send_response(303)
@@ -312,7 +327,7 @@ them appropriately. Protect the resulting token.ini on your own system.</p>""")
                 session = None
             else:
                 del self.server.sessions[state]
-        clear_cookie = "volvo_session=; Path=/oauth/callback; HttpOnly; SameSite=Lax; Max-Age=0"
+        clear_cookie = "volvo_session=; Path=/callback.html; HttpOnly; SameSite=Lax; Max-Age=0"
         if self.server.secure_cookie:
             clear_cookie += "; Secure"
         headers = [("Set-Cookie", clear_cookie)]

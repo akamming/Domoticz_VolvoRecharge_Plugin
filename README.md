@@ -61,11 +61,33 @@ And then there are several energy devices. Since the API does not allow reading 
    - Copy the lua script to your scripts/dzVents/scripts editor for some basic fun with this plugin (notifying on charging status, notifying on open window status, notifying on forgot to lock)
 
 ### 2 Factor Authentication
-For Volvo's new developer applications, use the web authorization service described
+For Volvo's new developer applications, use the browser authorization pages described
 below. The existing `authorize.py` script uses the legacy Volvo login service and
 does not support the new client credentials.
 
-#### Web authorization service
+#### Browser authorization
+
+Open [Volvo authorization](https://akamming.github.io/Domoticz_VolvoRecharge_Plugin/authorize.html)
+after GitHub Pages has been enabled for the repository's `docs` folder. Create an
+application in the [Volvo Cars Developer Portal](https://developer.volvocars.com/account/)
+using the displayed callback, purpose, terms and privacy URLs, and publish it.
+Enable the Connected Vehicle, Energy and Location APIs. The terms and privacy pages
+are generic templates; the service operator must review them for their deployment
+and applicable law.
+
+Enter the application client ID, secret and primary VCC API key on the authorization
+page. Sign in to Volvo in the same browser tab within 10 minutes and tick "Remember
+me" if offered. Download `token.ini` into the plugin directory (or copy the displayed
+contents there) and restart the plugin. No local authorization server is needed.
+
+Authorization runs in the browser. The browser keeps credentials, PKCE verifier and
+state temporarily in session storage until the callback is validated or a new login
+starts; close the tab to clear an unfinished session. Credentials and the authorization
+code are sent directly to Volvo's token endpoint, not to an application backend.
+GitHub Pages and the browser may retain callback URLs in logs or history. Use a
+trusted browser, and never commit or share credentials or `token.ini`.
+
+#### Alternative: standalone web authorization service
 
 Run this standalone Python service behind an HTTPS reverse proxy:
 
@@ -75,11 +97,12 @@ python3 oauth_web.py --host 127.0.0.1 --port 8080 --public-url https://volvodomo
 
 In a container, use `--host 0.0.0.0` and publish the chosen port only to the
 reverse proxy. The public URL must be the external HTTPS origin without a path.
-The proxy must forward `/`, `/start`, `/oauth/callback`, `/terms`, and `/privacy`.
-Create an application in the [Volvo Cars Developer Portal](https://developer.volvocars.com/account/).
+The proxy must forward `/`, `/start`, `/callback.html`, `/terms.html`, and `/privacy.html`.
 Use the copyable fields for the callback URL, purpose, terms URL and privacy URL,
 and publish the application with the exact displayed callback URL. Enable the
-Connected Vehicle, Energy and Location APIs for the plugin. The `/terms` and `/privacy` pages are
+Connected Vehicle, Energy and Location APIs for the plugin. Existing applications
+registered with the previous `/oauth/callback` URI must be updated or replaced
+with one using the new callback URI. The `/terms.html` and `/privacy.html` pages are
 generic templates; the service operator must review them for their deployment
 and applicable law.
 

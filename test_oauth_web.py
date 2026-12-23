@@ -68,7 +68,7 @@ class OAuthWebTests(unittest.TestCase):
         self.server = oauth_web.OAuthServer(("127.0.0.1", 0), "http://127.0.0.1")
         self.origin = "http://127.0.0.1:" + str(self.server.server_port)
         self.server.public_url = self.origin
-        self.server.redirect_uri = self.origin + "/oauth/callback"
+        self.server.redirect_uri = self.origin + "/callback.html"
         self.thread = threading.Thread(target=self.server.serve_forever)
         self.thread.start()
 
@@ -100,10 +100,10 @@ class OAuthWebTests(unittest.TestCase):
         fields = CopyFieldParser()
         fields.feed(content)
         self.assertEqual(fields.fields, {
-            "Copy Redirect URI to clipboard": self.origin + "/oauth/callback",
+            "Copy Redirect URI to clipboard": self.origin + "/callback.html",
             "Copy Suggested purpose to clipboard": "Connect my Volvo vehicle to the Domoticz home automation system to monitor vehicle status and control supported functions.",
-            "Copy Terms and conditions URL to clipboard": self.origin + "/terms",
-            "Copy Privacy policy URL to clipboard": self.origin + "/privacy",
+            "Copy Terms and conditions URL to clipboard": self.origin + "/terms.html",
+            "Copy Privacy policy URL to clipboard": self.origin + "/privacy.html",
         })
         self.assertNotIn('name="scope"', content)
         self.assertNotIn(oauth_web.DEFAULT_SCOPES, content)
@@ -112,6 +112,16 @@ class OAuthWebTests(unittest.TestCase):
         self.assertIn("Primary VCC API Key", content)
         self.assertIn('name="vcc_api_key" type="password" required', content)
         self.assertIn("script-src 'nonce-", headers["Content-Security-Policy"])
+
+    def test_registration_pages_support_get_and_head(self):
+        for path in ("/", "/terms.html", "/privacy.html", "/callback.html", "/terms", "/privacy"):
+            with self.subTest(path=path):
+                self.assertEqual(self.request("GET", path)[0], 200)
+                status, _, body = self.request("HEAD", path)
+                self.assertEqual(status, 200)
+                self.assertEqual(body, "")
+        self.assertEqual(self.request("GET", "/callback.html?code=invalid")[0], 400)
+        self.assertEqual(self.request("HEAD", "/callback.html?code=invalid")[0], 405)
 
     def test_oauth_round_trip_and_one_use_session(self):
         status, headers, _ = self.start()
@@ -123,7 +133,8 @@ class OAuthWebTests(unittest.TestCase):
         self.assertNotIn("key%20", headers["Location"])
         state = query["state"][0]
         cookie = headers["Set-Cookie"].split(";", 1)[0]
-        path = "/oauth/callback?" + urllib.parse.urlencode({"state": state, "code": "test-code"})
+        self.assertIn("Path=/callback.html", headers["Set-Cookie"])
+        path = "/callback.html?" + urllib.parse.urlencode({"state": state, "code": "test-code"})
         self.assertEqual(self.request("GET", path)[0], 400)
         token = {"access_token": "access", "refresh_token": "refresh", "expires_in": 300}
         with mock.patch.object(oauth_web, "exchange_code", return_value=token) as exchange:
@@ -175,7 +186,7 @@ class OAuthWebTests(unittest.TestCase):
         _, headers, _ = self.start()
         state = urllib.parse.parse_qs(urllib.parse.urlsplit(headers["Location"]).query)["state"][0]
         cookie = headers["Set-Cookie"].split(";", 1)[0]
-        path = "/oauth/callback?" + urllib.parse.urlencode({"state": state, "error": "access_denied"})
+        path = "/callback.html?" + urllib.parse.urlencode({"state": state, "error": "access_denied"})
         self.assertEqual(self.request("GET", path, headers={"Cookie": cookie})[0], 400)
         self.assertFalse(self.server.sessions)
 
@@ -190,7 +201,7 @@ class OAuthWebTests(unittest.TestCase):
         state = urllib.parse.parse_qs(urllib.parse.urlsplit(headers["Location"]).query)["state"][0]
         self.server.sessions[state]["expires"] = time.monotonic() - 1
         cookie = headers["Set-Cookie"].split(";", 1)[0]
-        path = "/oauth/callback?" + urllib.parse.urlencode({"state": state, "code": "test-code"})
+        path = "/callback.html?" + urllib.parse.urlencode({"state": state, "code": "test-code"})
         with mock.patch.object(oauth_web, "exchange_code") as exchange:
             self.assertEqual(self.request("GET", path, headers={"Cookie": cookie})[0], 400)
         exchange.assert_not_called()

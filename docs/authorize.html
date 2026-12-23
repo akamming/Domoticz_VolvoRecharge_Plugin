@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>Volvo authorization</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="authorize.js"></script>
+</head>
+<body>
+  <nav><a href="authorize.html">Home</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></nav>
+  <h1>Volvo authorization</h1>
+  <noscript><p>JavaScript is required to authorize your application.</p></noscript>
+  <p>In the <a href="https://developer.volvocars.com/account/" target="_blank" rel="noopener noreferrer">Volvo Cars Developer Portal</a>,
+    create a new application and publish it with the exact redirect URI shown below.
+    Enable the Connected Vehicle, Energy and Location APIs.</p>
+  <div class="copy-field"><label for="redirect-uri">Redirect URI</label><input id="redirect-uri" readonly><button type="button" data-copy="redirect-uri">Copy</button></div>
+  <div class="copy-field"><label for="purpose">Suggested purpose</label><input id="purpose" readonly value="Connect my Volvo vehicle to the Domoticz home automation system to monitor vehicle status and control supported functions."><button type="button" data-copy="purpose">Copy</button></div>
+  <div class="copy-field"><label for="terms-url">Terms and conditions URL</label><input id="terms-url" readonly><button type="button" data-copy="terms-url">Copy</button></div>
+  <div class="copy-field"><label for="privacy-url">Privacy policy URL</label><input id="privacy-url" readonly><button type="button" data-copy="privacy-url">Copy</button></div>
+  <p id="copy-status" role="status" aria-live="polite"></p>
+  <p>Enter your client credentials and primary VCC API key from the Volvo portal.
+    Volvo handles your login and consent. Tick “Remember me” at Volvo if offered.
+    Complete the login in the same browser tab within 10 minutes.</p>
+  <p>Credentials are held temporarily in this tab's session storage. The client credentials are sent
+    directly to Volvo's token endpoint; the API key is saved in the generated file.
+    Do not use a shared or untrusted browser. The generated file contains your credentials.</p>
+  <form id="authorization-form">
+    <label for="client-id">Client ID</label><input id="client-id" required autocomplete="off">
+    <label for="client-secret">Client secret</label><input id="client-secret" type="password" required autocomplete="off">
+    <label for="vcc-api-key">Primary VCC API Key</label><input id="vcc-api-key" type="password" required autocomplete="off">
+    <button type="submit">Continue to Volvo</button>
+  </form>
+  <p id="error" role="alert"></p>
+  <p>The plugin uses the API key for vehicle requests, not for OAuth authorization.</p>
+</body>
+</html>

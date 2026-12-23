@@ -1,0 +1,10 @@
+body { font: 16px sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+nav a { margin-right: 1rem; }
+label { display: block; font-weight: bold; margin-top: 1rem; }
+input, textarea { display: block; box-sizing: border-box; width: 100%; margin: .5rem 0; }
+input, textarea, button { font: inherit; padding: .5rem; }
+textarea { min-height: 16rem; }
+code { overflow-wrap: anywhere; }
+.copy-field { margin: 1rem 0; }
+.copy-field button { margin-bottom: .5rem; }
+[role="alert"] { color: #a00000; }
