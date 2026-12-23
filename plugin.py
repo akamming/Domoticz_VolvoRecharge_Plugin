@@ -198,6 +198,17 @@ def Info(text):
     if info or debugging:
         Domoticz.Log("INFO: "+str(text))
 
+def OpenTokenIni(create=False):
+    flags = os.O_RDWR | os.O_CREAT if create else os.O_RDONLY
+    descriptor = os.open(os.path.join(Parameters["HomeFolder"], "token.ini"), flags, 0o600)
+    try:
+        if os.name == "posix":
+            os.fchmod(descriptor, 0o600)
+        return os.fdopen(descriptor, "r+" if create else "r", encoding="utf-8")
+    except (OSError, ValueError):
+        os.close(descriptor)
+        raise
+
 def ReadTokenFromIniFile():
     global access_token,refresh_token,expirytimestamp,vccapikey
 
@@ -205,7 +216,8 @@ def ReadTokenFromIniFile():
 
     try:
         config=configparser.ConfigParser(interpolation=None)
-        config.read(Parameters["HomeFolder"]+'token.ini')
+        with OpenTokenIni() as configfile:
+            config.read_file(configfile)
         access_token=config["TOKEN"]["access_token"]
         refresh_token=config["TOKEN"]["refresh_token"]
         expirytimestamp=float(config["TOKEN"]["expirytimestamp"])
@@ -215,7 +227,7 @@ def ReadTokenFromIniFile():
         Debug("Token read from file")
         return True
 
-    except KeyError as exc:
+    except (KeyError, OSError, ValueError, configparser.Error) as exc:
         Error("Unable to read token from inifile, run authorize.py"+str(exc))
         return False
 
@@ -226,13 +238,14 @@ def WriteTokenToIniFile():
     Debug("WriteTokenToIniFile() called")
 
     config=configparser.ConfigParser(interpolation=None)
-    config.read(Parameters["HomeFolder"]+'token.ini')
-    config["TOKEN"]={
-            'access_token' : access_token,
-            'refresh_token' : refresh_token,
-            'expirytimestamp' : str(expirytimestamp) }
-
-    with open(Parameters["HomeFolder"]+'token.ini','w') as configfile:
+    with OpenTokenIni(create=True) as configfile:
+        config.read_file(configfile)
+        config["TOKEN"]={
+                'access_token' : access_token,
+                'refresh_token' : refresh_token,
+                'expirytimestamp' : str(expirytimestamp) }
+        configfile.seek(0)
+        configfile.truncate()
         config.write(configfile)
 
 
@@ -243,7 +256,8 @@ def RefreshVOCToken():
     
     try:
         config = configparser.ConfigParser(interpolation=None)
-        config.read(Parameters["HomeFolder"]+'token.ini')
+        with OpenTokenIni() as configfile:
+            config.read_file(configfile)
         form = {'grant_type': 'refresh_token', 'refresh_token': refresh_token}
         headers = {
             'content-type': 'application/x-www-form-urlencoded',

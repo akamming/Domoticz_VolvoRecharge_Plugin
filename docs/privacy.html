@@ -8,7 +8,8 @@
     login session information are temporarily kept in this tab's session storage.
     The application removes them after the callback is validated or when a new
     authorization starts. Do not use a shared or untrusted browser: these
-    credentials and session details are temporarily accessible in the browser.
+    credentials and session details are temporarily accessible in the browser,
+    including to malicious extensions or other scripts with access to this site.
     Close the tab to clear an unfinished session.</p>
   <p>If you stop halfway, close the authorization tab. To remove the data manually
     in Chrome or Edge, open Developer Tools (F12), select <strong>Application</strong>,
@@ -23,7 +24,9 @@
     on the callback page until you close it, and the downloaded file remains on your
     device. You are responsible for storing token.ini securely in your Domoticz
     environment and protecting any copies; it contains credentials and tokens that
-    provide access to your vehicle.</p>
+    provide access to your vehicle. On POSIX systems the plugin restricts its copy
+    to the Domoticz process owner when it reads or writes the file. Secure the
+    downloaded copy separately and verify filesystem permissions and backups.</p>
   <p>When using the plugin, Volvo vehicle data is processed by your Domoticz system.
     Domoticz may store sensor values, history and activity in its database and logs;
     retention depends on your configuration. The plugin may also write a trip log

@@ -4,6 +4,8 @@ import http.client
 import importlib
 import io
 import json
+import os
+import stat
 import sys
 import tempfile
 import threading
@@ -311,6 +313,34 @@ class PluginRefreshTests(unittest.TestCase):
         self.assertEqual(config["TOKEN"]["refresh_token"], "new-refresh")
         self.assertEqual(config["OAUTH"]["client_secret"], "secret%20&")
         self.assertEqual(config["CREDENTIALS"]["voc_api_key"], "existing")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file permissions required")
+    def test_existing_token_file_is_restricted_on_read_and_refresh(self):
+        self.write_ini(oauth=True)
+        self.path.chmod(0o644)
+        self.assertTrue(self.plugin.ReadTokenFromIniFile())
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.path.chmod(0o666)
+        _, config = self.refresh()
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.assertEqual(config["OAUTH"]["client_secret"], "secret%20&")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file permissions required")
+    def test_new_token_file_is_restricted(self):
+        self.plugin.expirytimestamp = 123
+        self.plugin.WriteTokenToIniFile()
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file permissions required")
+    def test_permission_failure_does_not_truncate_token_file(self):
+        self.write_ini(oauth=True)
+        before = self.path.read_text()
+        with mock.patch.object(self.plugin.os, "fchmod", side_effect=PermissionError("denied")):
+            with self.assertRaises(PermissionError):
+                self.plugin.WriteTokenToIniFile()
+            self.assertFalse(self.plugin.ReadTokenFromIniFile())
+        self.assertEqual(self.path.read_text(), before)
+        self.assertTrue(any("denied" in str(call) for call in self.domoticz.Log.call_args_list))
 
     def test_legacy_refresh_is_preserved(self):
         self.write_ini()

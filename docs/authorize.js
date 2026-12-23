@@ -26,6 +26,7 @@ document.querySelector("#authorization-form").addEventListener("submit", async e
     event.preventDefault();
     const error = document.querySelector("#error");
     const button = event.currentTarget.querySelector("button[type=submit]");
+    let sessionStored = false;
     button.disabled = true;
     error.textContent = "";
     try {
@@ -51,9 +52,17 @@ document.querySelector("#authorization-form").addEventListener("submit", async e
             state, verifier, clientId, clientSecret, vccApiKey, redirectUri,
             expires: Date.now() + SESSION_LIFETIME,
         }));
+        sessionStored = true;
+        document.querySelector("#client-secret").value = "";
+        document.querySelector("#vcc-api-key").value = "";
         window.location.assign(AUTH_URL + "?" + query);
     } catch (failure) {
-        error.textContent = failure.message || "Could not start authorization.";
+        try {
+            if (sessionStored) sessionStorage.removeItem(SESSION_KEY);
+            error.textContent = failure.message || "Could not start authorization.";
+        } catch {
+            error.textContent = "Could not clear the authorization session. Close this tab and start again.";
+        }
         button.disabled = false;
     }
 });

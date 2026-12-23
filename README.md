@@ -71,9 +71,11 @@ Open [Volvo authorization](https://akamming.github.io/Domoticz_VolvoRecharge_Plu
 after GitHub Pages has been enabled for the repository's `docs` folder. Create an
 application in the [Volvo Cars Developer Portal](https://developer.volvocars.com/account/)
 using the displayed callback, purpose, terms and privacy URLs, and publish it.
-Enable the Connected Vehicle, Energy and Location APIs. The terms and privacy pages
-are generic templates; the service operator must review them for their deployment
-and applicable law.
+Enable the Connected Vehicle, Energy and Location APIs and select all available
+scopes in each API; missing scopes can cause authorization or plugin errors.
+These permissions may include vehicle data and control functions. The terms and
+privacy pages are generic templates; the service operator must review them for
+their deployment and applicable law.
 
 Enter the application client ID, secret and primary VCC API key on the authorization
 page. Sign in to Volvo in the same browser tab within 10 minutes and tick "Remember
@@ -86,6 +88,9 @@ starts; close the tab to clear an unfinished session. Credentials and the author
 code are sent directly to Volvo's token endpoint, not to an application backend.
 GitHub Pages and the browser may retain callback URLs in logs or history. Use a
 trusted browser, and never commit or share credentials or `token.ini`.
+On POSIX systems the plugin restricts its `token.ini` to the Domoticz process
+owner when it reads or writes it. Secure the downloaded copy and any backups
+separately; filesystem and platform protections can differ.
 
 #### Alternative: standalone web authorization service
 
