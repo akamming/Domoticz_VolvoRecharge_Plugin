@@ -11,6 +11,7 @@ input, textarea { display: block; box-sizing: border-box; width: 100%; margin: .
 input, textarea, button { font: inherit; padding: .5rem; }
 textarea { min-height: 16rem; }
 code { overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy-field { margin: 1rem 0; }
 .copy-label { display: block; font-weight: bold; margin-bottom: .35rem; }
 .copy-field button { display: flex; align-items: center; justify-content: space-between;

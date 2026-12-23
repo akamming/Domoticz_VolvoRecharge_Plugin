@@ -31,6 +31,15 @@ async function completeAuthorization() {
     }
     sessionStorage.removeItem(SESSION_KEY);
     if (params.has("error")) {
+        const hiddenParameters = new Set([
+            "state", "session_state", "code", "access_token", "refresh_token",
+            "id_token", "client_secret", "code_verifier",
+        ]);
+        const details = Array.from(params)
+            .filter(([name]) => !hiddenParameters.has(name.toLowerCase()))
+            .map(([name, value]) => JSON.stringify(name) + ": " + JSON.stringify(value));
+        document.querySelector("#error-parameters").textContent = details.join("\n");
+        document.querySelector("#error-details").hidden = false;
         throw new Error("Volvo denied or cancelled authorization. Start again.");
     }
     const code = params.get("code");

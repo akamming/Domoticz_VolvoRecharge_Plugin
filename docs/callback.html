@@ -14,6 +14,12 @@
   <h1>Volvo authorization callback</h1>
   <noscript><p>JavaScript is required to complete authorization.</p></noscript>
   <p id="status" role="status" aria-live="polite">Checking authorization response...</p>
+  <section id="error-details" hidden>
+    <h2>Details returned by Volvo</h2>
+    <p>Known OAuth state, code, token and secret parameters are omitted.
+      Other details may contain personal or sensitive information; review them before sharing.</p>
+    <pre id="error-parameters"></pre>
+  </section>
   <section id="result" class="step" hidden>
     <h2><span class="step-number">3</span> Save token.ini in your plugin directory</h2>
     <p>Download <code>token.ini</code> into the plugin directory, or copy its contents below.
