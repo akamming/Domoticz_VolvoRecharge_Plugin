@@ -1,20 +1,23 @@
 import { AUTH_URL, SESSION_KEY, SESSION_LIFETIME, SCOPES, callbackUrl, randomUrlString, codeChallenge } from "./oauth.js";
 
-document.querySelector("#redirect-uri").value = callbackUrl();
-document.querySelector("#terms-url").value = new URL("terms.html", window.location.href).href;
-document.querySelector("#privacy-url").value = new URL("privacy.html", window.location.href).href;
+document.querySelector("#redirect-uri").textContent = callbackUrl();
+document.querySelector("#terms-url").textContent = new URL("terms.html", window.location.href).href;
+document.querySelector("#privacy-url").textContent = new URL("privacy.html", window.location.href).href;
 
 document.querySelectorAll("[data-copy]").forEach(button => {
     button.addEventListener("click", async () => {
-        const field = document.getElementById(button.dataset.copy);
-        const status = document.querySelector("#copy-status");
+        const field = button.querySelector("code");
+        const status = button.parentElement.querySelector("[role=status]");
         try {
-            await navigator.clipboard.writeText(field.value);
+            await navigator.clipboard.writeText(field.textContent);
             status.textContent = "Copied to clipboard.";
         } catch {
-            field.focus();
-            field.select();
-            status.textContent = "Could not copy. The text is selected for manual copying.";
+            const range = document.createRange();
+            range.selectNodeContents(field);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            status.textContent = "Could not copy. Copy the selected text manually.";
         }
     });
 });

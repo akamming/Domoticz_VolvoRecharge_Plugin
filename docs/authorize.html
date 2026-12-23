@@ -16,11 +16,26 @@
   <p>In the <a href="https://developer.volvocars.com/account/" target="_blank" rel="noopener noreferrer">Volvo Cars Developer Portal</a>,
     create a new application and publish it with the exact redirect URI shown below.
     Enable the Connected Vehicle, Energy and Location APIs.</p>
-  <div class="copy-field"><label for="redirect-uri">Redirect URI</label><input id="redirect-uri" readonly><button type="button" data-copy="redirect-uri">Copy</button></div>
-  <div class="copy-field"><label for="purpose">Suggested purpose</label><input id="purpose" readonly value="Connect my Volvo vehicle to the Domoticz home automation system to monitor vehicle status and control supported functions."><button type="button" data-copy="purpose">Copy</button></div>
-  <div class="copy-field"><label for="terms-url">Terms and conditions URL</label><input id="terms-url" readonly><button type="button" data-copy="terms-url">Copy</button></div>
-  <div class="copy-field"><label for="privacy-url">Privacy policy URL</label><input id="privacy-url" readonly><button type="button" data-copy="privacy-url">Copy</button></div>
-  <p id="copy-status" role="status" aria-live="polite"></p>
+  <div class="copy-field">
+    <span class="copy-label" id="redirect-label">Redirect URI</span>
+    <button type="button" aria-labelledby="redirect-label" data-copy><code id="redirect-uri"></code><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></button>
+    <span class="copy-status" role="status" aria-live="polite">Click to copy.</span>
+  </div>
+  <div class="copy-field">
+    <span class="copy-label" id="purpose-label">Suggested purpose</span>
+    <button type="button" aria-labelledby="purpose-label" data-copy><code>Connect my Volvo vehicle to the Domoticz home automation system to monitor vehicle status and control supported functions.</code><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></button>
+    <span class="copy-status" role="status" aria-live="polite">Click to copy.</span>
+  </div>
+  <div class="copy-field">
+    <span class="copy-label" id="terms-label">Terms and conditions URL</span>
+    <button type="button" aria-labelledby="terms-label" data-copy><code id="terms-url"></code><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></button>
+    <span class="copy-status" role="status" aria-live="polite">Click to copy.</span>
+  </div>
+  <div class="copy-field">
+    <span class="copy-label" id="privacy-label">Privacy policy URL</span>
+    <button type="button" aria-labelledby="privacy-label" data-copy><code id="privacy-url"></code><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></button>
+    <span class="copy-status" role="status" aria-live="polite">Click to copy.</span>
+  </div>
   <p>Enter your client credentials and primary VCC API key from the Volvo portal.
     Volvo handles your login and consent. Tick “Remember me” at Volvo if offered.
     Complete the login in the same browser tab within 10 minutes.</p>

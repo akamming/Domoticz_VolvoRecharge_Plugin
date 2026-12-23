@@ -7,13 +7,29 @@
   <p>Authorization runs in your browser. Your client credentials, VCC API key and
     login session information are temporarily kept in this tab's session storage.
     The application removes them after the callback is validated or when a new
-    authorization starts. Close the tab to clear an unfinished session.</p>
+    authorization starts. Do not use a shared or untrusted browser: these
+    credentials and session details are temporarily accessible in the browser.
+    Close the tab to clear an unfinished session.</p>
+  <p>If you stop halfway, close the authorization tab. To remove the data manually
+    in Chrome or Edge, open Developer Tools (F12), select <strong>Application</strong>,
+    then <strong>Session storage</strong> and this website, and delete the
+    <code>volvo-oauth-session</code> entry. Other browsers have similar storage
+    controls. Browser session restore or extensions may retain data independently.</p>
   <p>Your browser sends the client credentials and authorization code to Volvo's
     token endpoint. The API key is included in the generated token.ini but is not
     sent to Volvo during authorization. Volvo handles your login and has its own
     privacy policy.</p>
+  <p>The generated token.ini is not saved by this page on a server. It remains visible
+    on the callback page until you close it, and the downloaded file remains on your
+    device. You are responsible for storing token.ini securely in your Domoticz
+    environment and protecting any copies; it contains credentials and tokens that
+    provide access to your vehicle.</p>
+  <p>When using the plugin, Volvo vehicle data is processed by your Domoticz system.
+    Domoticz may store sensor values, history and activity in its database and logs;
+    retention depends on your configuration. The plugin may also write a trip log
+    and debug logs can contain sensitive data. You are responsible for securing
+    Domoticz, its database, logs, backups and any configured integrations.</p>
   <p>GitHub Pages serves these files and may keep web server logs, including callback
-    URLs. The browser, extensions or hosting environment may retain data.
-    Protect the resulting token.ini on your own system.</p>
+    URLs. The browser, extensions or hosting environment may retain data.</p>
 </body>
 </html>

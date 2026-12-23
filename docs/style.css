@@ -6,5 +6,12 @@ input, textarea, button { font: inherit; padding: .5rem; }
 textarea { min-height: 16rem; }
 code { overflow-wrap: anywhere; }
 .copy-field { margin: 1rem 0; }
-.copy-field button { margin-bottom: .5rem; }
+.copy-label { display: block; font-weight: bold; margin-bottom: .35rem; }
+.copy-field button { display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; width: 100%; text-align: left; background: #f6f8fa; color: inherit;
+  border: 1px solid #87909a; border-radius: .4rem; cursor: pointer; }
+.copy-field button:hover { background: #e8eef4; }
+.copy-field button:focus-visible { outline: 3px solid #1769aa; outline-offset: 2px; }
+.copy-field svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.copy-status { display: block; font-size: .9rem; margin-top: .25rem; }
 [role="alert"] { color: #a00000; }
