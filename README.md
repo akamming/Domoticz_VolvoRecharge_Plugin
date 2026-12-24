@@ -65,6 +65,9 @@ below.
 
 #### Browser authorization
 
+Run `python3 authorize.py` to see the authorization link and the directory where
+the resulting `token.ini` must be saved.
+
 Open [Volvo authorization](https://akamming.github.io/Domoticz_VolvoRecharge_Plugin/authorize.html)
 after GitHub Pages has been enabled for the repository's `docs` folder. Create an
 application in the [Volvo Cars Developer Portal](https://developer.volvocars.com/account/)
@@ -77,8 +80,9 @@ their deployment and applicable law.
 
 Enter the application client ID, secret and primary VCC API key on the authorization
 page. Sign in to Volvo in the same browser tab within 10 minutes and tick "Remember
-me" if offered. Download `token.ini` into the plugin directory (or copy the displayed
-contents there) and restart the plugin. No local authorization server is needed.
+me" if offered. Stop Domoticz, then download `token.ini` into the plugin directory
+(or copy the displayed contents there), overwriting any existing `token.ini`.
+Start Domoticz again. No local authorization server is needed.
 
 Authorization runs in the browser. The browser keeps credentials, PKCE verifier and
 state temporarily in session storage until the callback is validated or a new login
