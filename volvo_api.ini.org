@@ -1,5 +1,3 @@
-[API]
-vccapikey = 0f2c2f2db2ea4d76838f9c85723d82e7
 
 [CAR]
 vin = YV1XZEFVKN2722937
