@@ -1,24 +1,264 @@
-body { font: 16px sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
-nav a { margin-right: 1rem; }
-.security-notice { margin: 1.5rem 0; padding: 1rem; background: #fff3cd;
-  border-left: .3rem solid #946200; }
-.step { margin: 1.5rem 0; padding: 1rem; border: 1px solid #87909a; border-radius: .4rem; }
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #252a2e;
+  background: #eef1f4;
+  --blue: #0086c9;
+  --blue-dark: #006da8;
+  --border: #d3d9de;
+  --surface: #fff;
+  --muted: #58636c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  margin: 0;
+  line-height: 1.55;
+}
+
+a { color: #006da8; }
+a:hover { color: #004e7a; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid #53b8ee;
+  outline-offset: 2px;
+}
+
+.site-shell {
+  max-width: 68rem;
+  margin: 2rem auto;
+  padding: 0 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--blue);
+  border-radius: .45rem .45rem 0 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .85rem;
+  color: #22272b;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.brand-logo {
+  width: 8rem;
+  height: 2rem;
+  flex: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.brand-subtitle {
+  margin-top: .25rem;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.site-kicker {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: var(--muted);
+  font-size: .9rem;
+  text-align: right;
+}
+
+.domoticz-logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  object-fit: cover;
+  object-position: center;
+  clip-path: circle(43%);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .65rem 1.25rem;
+  background: #f8f9fa;
+  border: 1px solid var(--border);
+  border-top: 0;
+}
+
+nav a {
+  padding: .45rem .75rem;
+  border-radius: .3rem;
+  color: #333b42;
+  font-size: .95rem;
+  text-decoration: none;
+}
+
+nav a:hover { background: #e7edf1; }
+
+nav a[aria-current="page"] {
+  background: var(--blue);
+  color: #fff;
+}
+
+.page-content {
+  min-height: 22rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 .45rem .45rem;
+  box-shadow: 0 .35rem 1.2rem rgb(24 39 52 / 7%);
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+  line-height: 1.2;
+}
+
+h2 { line-height: 1.3; }
+p, li { max-width: 72ch; }
+
+.security-notice {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  background: #fff7e2;
+  border: 1px solid #eed596;
+  border-left: .35rem solid #c38a00;
+  border-radius: .3rem;
+}
+
+.step {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: .25rem solid var(--blue);
+  border-radius: .35rem;
+}
+
 .step h2 { margin-top: 0; }
-.step-number { display: inline-block; padding: .2rem .55rem; margin-right: .4rem;
-  border-radius: 50%; background: #1769aa; color: white; }
-label { display: block; font-weight: bold; margin-top: 1rem; }
-input, textarea { display: block; box-sizing: border-box; width: 100%; margin: .5rem 0; }
-input, textarea, button { font: inherit; padding: .5rem; }
+
+.step-number {
+  display: inline-grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  margin-right: .4rem;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-size: 1rem;
+}
+
+label, .copy-label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+input, textarea, button { font: inherit; }
+
+input, textarea {
+  display: block;
+  width: 100%;
+  margin: .45rem 0;
+  padding: .65rem .75rem;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #9da8b0;
+  border-radius: .3rem;
+}
+
 textarea { min-height: 16rem; }
 code { overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+button {
+  padding: .65rem 1rem;
+  color: #fff;
+  background: var(--blue);
+  border: 1px solid var(--blue);
+  border-radius: .3rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
+}
+
 .copy-field { margin: 1rem 0; }
-.copy-label { display: block; font-weight: bold; margin-bottom: .35rem; }
-.copy-field button { display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; width: 100%; text-align: left; background: #f6f8fa; color: inherit;
-  border: 1px solid #87909a; border-radius: .4rem; cursor: pointer; }
-.copy-field button:hover { background: #e8eef4; }
-.copy-field button:focus-visible { outline: 3px solid #1769aa; outline-offset: 2px; }
-.copy-field svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
-.copy-status { display: block; font-size: .9rem; margin-top: .25rem; }
+.copy-label { margin: 0 0 .35rem; }
+
+.copy-field button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  background: #f6f8fa;
+  border-color: #b7c0c7;
+}
+
+.copy-field button:hover {
+  background: #e8eef3;
+  border-color: #8e9ba4;
+}
+
+.copy-field svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.copy-status {
+  display: block;
+  margin-top: .25rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
 [role="alert"] { color: #a00000; }
+
+@media (max-width: 36rem) {
+  .site-shell { margin: 1rem auto; padding: 0 .65rem; }
+  .site-header { align-items: flex-start; flex-wrap: wrap; padding: 1rem; }
+  .brand { gap: .6rem; }
+  .brand-logo { width: 6rem; height: 1.75rem; }
+  .brand-title { font-size: 1.15rem; }
+  .site-kicker { max-width: 100%; font-size: .8rem; }
+  .domoticz-logo { width: 2rem; height: 2rem; }
+  nav { padding: .5rem; }
+  nav a { padding: .4rem .55rem; }
+  .page-content { padding: 1rem; }
+  .step { padding: 1rem; }
+}
