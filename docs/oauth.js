@@ -7,7 +7,7 @@ export const SCOPES = "openid conve:vehicle_relation conve:odometer_status conve
     "conve:diagnostics_engine_status conve:diagnostics_workshop " +
     "conve:command_accessibility conve:climatization_start_stop conve:lock " +
     "conve:unlock conve:lock_status conve:honk_flash conve:commands " +
-    "energy:state:read location:read";
+    "energy:state:read energy:capability:read location:read";
 
 export function callbackUrl() {
     return new URL("callback.html", window.location.href).href;

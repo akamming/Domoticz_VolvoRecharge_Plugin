@@ -69,7 +69,8 @@ one where you created your Volvo ID.
    create and publish an application using the exact redirect URI shown on the
    authorization page. The page also provides a suggested purpose and terms
    and privacy URLs. Enable the Connected Vehicle, Energy and Location APIs
-   and select all available scopes for each; missing scopes can cause errors.
+   and select all available scopes for each, including `energy:capability:read`
+   for energy capabilities; missing scopes can cause errors.
    These permissions can include vehicle data and controls. The terms and
    privacy pages are generic templates that the service operator must review
    for their deployment and applicable law.
@@ -84,7 +85,8 @@ one where you created your Volvo ID.
 The file contains the OAuth credentials, tokens and VCC API key. Both the
 plugin and the standalone API explorer read them from `token.ini`. Older token
 files without an `[OAUTH]` section must be replaced through the browser
-authorization page. Reauthorize if the Volvo login session expires.
+authorization page. Reauthorize if the Volvo login session expires or to grant
+the new `energy:capability:read` scope to an existing authorization.
 
 `python3 authorize.py` is optional: it prints the authorization link and the
 directory where `token.ini` belongs. It does not start a local server.
